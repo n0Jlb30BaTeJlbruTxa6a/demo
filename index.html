@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram Meetings — Интерактивный прототип (ОПД, 2026)</title>
+  <style>
+    :root {
+      --bg-page: #0f1317;
+      --bg-tg: #181018;
+      --bg-sidebar: #211621;
+      --bg-banner: #261b26;
+      --bg-call: #1e2328;
+      --bg-panel: #212226;
+      --bg-card: #262c33;
+      --border: #2f3238;
+      --accent-blue: #3390ec;
+      --accent-green: #10b981;
+      --accent-green-bg: #1f3a32;
+      --accent-red: #f87171;
+      --accent-red-bg: #3f2226;
+      --accent-amber: #f59e0b;
+      --msg-purple: #5c2d54;
+      --text-main: #ffffff;
+      --text-sec: #e5e7eb;
+      --text-muted: #9ca3af;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 16px 24px;
+      gap: 12px;
+    }
+
+    /* Top Prototype Control Bar */
+    .proto-bar {
+      width: 100%;
+      max-width: 1240px;
+      background: #161b22;
+      border: 1px solid #2d333b;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .proto-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .proto-badge {
+      background: rgba(51, 144, 236, 0.16);
+      color: #60a5fa;
+      border: 1px solid rgba(51, 144, 236, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .screen-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill-btn {
+      background: #21262d;
+      color: #cbd5e1;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .pill-btn:hover { background: #2b313a; color: #fff; }
+    .pill-btn.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #fff;
+      font-weight: 600;
+    }
+    .pill-btn.state-pill.active {
+      background: #0d9488;
+      border-color: #0d9488;
+    }
+    .proto-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toggle-btn {
+      background: #21262d;
+      color: #e2e8f0;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .toggle-btn.on {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--accent-green);
+      color: #6ee7b7;
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      width: 100%;
+      max-width: 1240px;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 14px;
+      align-items: start;
+    }
+    .workspace.no-spec {
+      grid-template-columns: 1fr;
+    }
+
+    /* Telegram Desktop Mock Window */
+    .tg-window {
+      background: var(--bg-tg);
+      border: 1px solid #2f3238;
+      border-radius: 12px;
+      overflow: hidden;
+      height: 670px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      position: relative;
+    }
+
+    /* Chat View (01, 02, 06, 07, 10) */
+    .tg-chat-layout {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+    .tg-topics-sidebar {
+      width: 245px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid rgba(255,255,255,0.07);
+      display: flex;
+      flex-direction: column;
+    }
+    .tg-sidebar-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .tg-sidebar-header .group-name { font-size: 14px; font-weight: 600; }
+    .tg-sidebar-header .group-sub { font-size: 12px; color: var(--text-muted); }
+
+    .topic-item {
+      padding: 10px 12px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+    }
+    .topic-item:hover { background: rgba(255,255,255,0.04); }
+    .topic-item.active {
+      background: rgba(168, 85, 247, 0.18);
+      border-left-color: #c084fc;
+    }
+    .topic-icon {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 14px; flex-shrink: 0;
+    }
+    .topic-meta { min-width: 0; flex: 1; }
+    .topic-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topic-preview { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .tg-main-chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: radial-gradient(circle at 20% 20%, #241422 0%, #160e16 70%);
+    }
+    .chat-header {
+      padding: 10px 16px;
+      background: #211621;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .chat-header-title { font-size: 14.5px; font-weight: 600; }
+    .chat-header-sub { font-size: 12px; color: var(--text-muted); }
+    .chat-header-icons { display: flex; gap: 14px; color: var(--text-muted); font-size: 15px; }
+
+    /* Pinned Message */
+    .pinned-bar {
+      background: #1f141f;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 7px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .pinned-line { width: 2.5px; height: 28px; background: #e879f9; border-radius: 2px; }
+    .pinned-label { color: #e879f9; font-weight: 600; font-size: 11.5px; }
+    .pinned-text { color: var(--text-sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Meeting Announcement Banner (height ~64px) */
+    .meeting-banner {
+      height: 64px;
+      background: var(--bg-banner);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .banner-info-title { font-size: 14px; font-weight: 600; }
+    .banner-info-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .banner-actions { display: flex; gap: 8px; align-items: center; }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn-green { background: var(--accent-green); color: #fff; }
+    .btn-green:hover { filter: brightness(1.08); }
+    .btn-rsvp-done {
+      background: var(--accent-green-bg);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .btn-blue { background: var(--accent-blue); color: #fff; border-radius: 8px; }
+    .btn-blue:hover { filter: brightness(1.08); }
+    .btn-ghost {
+      background: rgba(255,255,255,0.08);
+      color: #e5e7eb;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.14); }
+
+    /* Messages Area */
+    .messages-area {
+      flex: 1;
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .date-chip {
+      align-self: center;
+      background: rgba(0,0,0,0.45);
+      color: #d1d5db;
+      font-size: 11.5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .msg-bubble {
+      max-width: 460px;
+      background: var(--msg-purple);
+      padding: 9px 13px;
+      border-radius: 12px 12px 12px 4px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #f9fafb;
+    }
+    .msg-sender { font-size: 12px; font-weight: 600; color: #f472b6; margin-bottom: 2px; }
+    .msg-time { font-size: 10.5px; color: rgba(255,255,255,0.65); text-align: right; margin-top: 4px; }
+
+    /* Auto-summary Card (Screen 06) */
+    .summary-card {
+      max-width: 470px;
+      background: var(--bg-panel);
+      border-left: 5px solid var(--accent-green);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .summary-head { font-size: 14.5px; font-weight: 700; color: #fff; }
+    .summary-row { font-size: 13px; line-height: 1.45; color: var(--text-sec); }
+    .summary-row strong { color: #fff; }
+    .mention { color: #60a5fa; font-weight: 500; }
+
+    /* Empty State Card (Screen 10) */
+    .empty-bubble {
+      max-width: 410px;
+      background: var(--msg-purple);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chat-input-bar {
+      padding: 10px 16px;
+      background: #211621;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .chat-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    /* Pre-join & Loading Overlay (Screens 03, 08, 09) */
+    .call-backdrop {
+      flex: 1;
+      background: var(--bg-call);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      padding: 20px;
+    }
+    .prejoin-card {
+      width: 340px;
+      background: #21262c;
+      border: 1px solid #343b44;
+      border-radius: 14px;
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    .avatar-circle {
+      width: 78px; height: 78px; border-radius: 50%;
+      background: #d1d5db; color: #1e2328;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 700;
+    }
+    .status-pill-ok {
+      background: var(--accent-green-bg);
+      color: var(--accent-green);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      width: 100%;
+    }
+    .status-pill-err {
+      background: var(--accent-red-bg);
+      color: var(--accent-red);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      width: 100%;
+    }
+    .mic-meter {
+      width: 100%;
+      height: 6px;
+      background: #161a1f;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mic-meter-fill {
+      height: 100%;
+      width: 55%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      border-radius: 999px;
+      animation: micPulse 1.1s ease-in-out infinite alternate;
+    }
+    @keyframes micPulse {
+      0% { width: 22%; }
+      50% { width: 78%; }
+      100% { width: 46%; }
+    }
+    .spinner {
+      width: 52px; height: 52px;
+      border: 5px solid rgba(51, 144, 236, 0.22);
+      border-top-color: var(--accent-blue);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Active Call Layout (Screens 04, 05) */
+    .call-layout {
+      flex: 1;
+      display: flex;
+      background: var(--bg-call);
+      min-height: 0;
+    }
+    .call-side-panel {
+      width: 280px;
+      background: #232a31;
+      border-right: 1px solid #343b44;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 14px;
+    }
+    .panel-tabs {
+      display: flex;
+      gap: 8px;
+    }
+    .panel-tab {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #1a2026;
+      color: var(--text-muted);
+      border: 1px solid #343b44;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .panel-tab.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #fff;
+    }
+    .agenda-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .agenda-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-sec);
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.03);
+    }
+    .agenda-item:hover { background: rgba(255,255,255,0.07); }
+    .agenda-item.done { color: var(--text-muted); text-decoration: line-through; }
+
+    .notes-area {
+      width: 100%;
+      flex: 1;
+      background: #1a2026;
+      border: 1px solid #343b44;
+      border-radius: 8px;
+      padding: 10px;
+      color: #e5e7eb;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.45;
+      resize: none;
+      outline: none;
+    }
+    .notes-area:focus { border-color: var(--accent-blue); }
+
+    .call-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px 24px;
+    }
+    .call-top-title { text-align: center; }
+    .call-top-title h3 { font-size: 14px; font-weight: 600; }
+    .call-top-title span { font-size: 12px; color: var(--text-muted); }
+
+    .participant-card {
+      width: 340px;
+      background: #283038;
+      border: 1px solid #343b44;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .participant-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .participant-left { display: flex; align-items: center; gap: 10px; }
+    .mini-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #111827; color: #fff; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .call-controls {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+    .ctrl-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+    .ctrl-btn {
+      width: 44px; height: 44px; border-radius: 50%; border: none;
+      background: #2d3640; color: #fff; font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .ctrl-btn.blue { background: var(--accent-blue); }
+    .ctrl-btn.red { background: #dc2626; }
+    .ctrl-btn:hover { filter: brightness(1.12); }
+
+    /* Spec Sidebar */
+    .spec-card {
+      background: #161b22;
+      border: 1px solid #2d333b;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .spec-card h4 { font-size: 14px; color: #fff; }
+    .spec-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(51,144,236,0.16);
+      color: #60a5fa;
+      width: fit-content;
+    }
+    .spec-text { font-size: 13px; line-height: 1.5; color: #cbd5e1; }
+    .spec-meta {
+      border-top: 1px solid #2d333b;
+      padding-top: 10px;
+      font-size: 12px;
+      color: #9ca3af;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1f3a32;
+      border: 1px solid var(--accent-green);
+      color: #d1fae5;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      display: none;
+      z-index: 99;
+    }
+
+    /* Modal for adding question in Screen 10 */
+    .inline-add {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .inline-add input {
+      flex: 1;
+      background: #1a101a;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: #fff;
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="proto-bar">
+    <div class="proto-title">
+      <span>Telegram Meetings</span>
+      <span class="proto-badge">Прототип • 10 экранов (06.12.2026)</span>
+    </div>
+    <div class="screen-pills" id="screenPills"></div>
+    <div class="proto-actions">
+      <button class="toggle-btn" id="micFaultToggle" onclick="toggleMicFault()">Микрофон: ОК</button>
+      <button class="toggle-btn on" id="specToggle" onclick="toggleSpec()">Спецификация: ВКЛ</button>
+    </div>
+  </div>
+
+  <div class="workspace" id="workspace">
+    <div class="tg-window" id="tgWindow"></div>
+    <aside class="spec-card" id="specPanel"></aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      screen: '01',
+      rsvpConfirmed: false,
+      participantsCount: 5,
+      micBroken: false,
+      micMuted: true,
+      showSpec: true,
+      agenda: [
+        { id: 1, text: '1. Закрытие актов за Q4', done: true },
+        { id: 2, text: '2. Сверка с ООО «Вектор»', done: false },
+        { id: 3, text: '3. Сроки выплаты аванса и зарплаты', done: false },
+      ],
+      notes: 'Перенести сверку с ООО "Вектор" на четверг 14:00. Ответственная: Елена Соколова',
+      emptyAgendaAdded: false,
+    };
+
+    const screensMeta = [
+      {
+        id: '01', label: '01 Чат', group: 'flow',
+        title: '01 — Чат с анонсом созвона',
+        pin: 'Пин #3 (спецификация Figma)',
+        spec: 'Закреплённый виджет под шапкой группы (64 px). Кнопка «Присоединиться» переводит на экран проверки устройств перед входом в комнату.',
+        trigger: 'Создание запланированной встречи в группе'
+      },
+      {
+        id: '02', label: '02 Авто-топик', group: 'flow',
+        title: '02 — Авто-создание топика встречи',
+        pin: 'Пин #4 (спецификация Figma)',
+        spec: 'При планировании созвона автоматически создаётся ветка в группе, а список вопросов закрепляется вверху топика (Pinned message).',
+        trigger: 'Переход в топик встречи из группы'
+      },
+      {
+        id: '03', label: '03 Предпросмотр', group: 'flow',
+        title: '03 — Предпросмотр и проверка техники (Успех)',
+        pin: 'Пин #5 (спецификация Figma)',
+        spec: 'Экран предпросмотра. Автоматически проверяет доступ к микрофону и камере; при исправных устройствах разблокирует вход в звонок.',
+        trigger: 'Клик по кнопке «Присоединиться» (после инициализации)'
+      },
+      {
+        id: '04', label: '04 Повестка', group: 'flow',
+        title: '04 — Активный звонок: Повестка дня',
+        pin: 'Пин #6 (спецификация Figma)',
+        spec: 'Боковая панель внутри окна звонка. Позволяет отмечать пройденные пункты и синхронизирует текущий статус между всеми участниками.',
+        trigger: 'Вход в комнату («Войти во встречу»)'
+      },
+      {
+        id: '05', label: '05 Блокнот', group: 'flow',
+        title: '05 — Активный звонок: Общий блокнот',
+        pin: 'Пин #7 (спецификация Figma)',
+        spec: 'Общее текстовое поле с автосохранением для фиксации договорённостей и ответственных по ходу встречи.',
+        trigger: 'Переключение вкладки «Блокнот» в панели звонка'
+      },
+      {
+        id: '06', label: '06 Авто-итоги', group: 'flow',
+        title: '06 — Авто-итоги встречи',
+        pin: 'Пин #8 (спецификация Figma)',
+        spec: 'После завершения звонка в топик автоматически публикуется карточка с длительностью, решениями и задачами с тегами @username. Кнопка снизу дублирует итоги в общий чат.',
+        trigger: 'Завершение звонка кнопкой «Leave»'
+      },
+      {
+        id: '07', label: '07 Успех (RSVP)', group: 'state',
+        title: '07 — Состояние: Участие (Успех)',
+        pin: 'Пин #9 (спецификация Figma)',
+        spec: 'Состояние плашки до старта звонка. Переключает статус пользователя в «Вы участвуете» и обновляет общий счётчик участников.',
+        trigger: 'Клик по кнопке «Я буду!» / подтверждение участия'
+      },
+      {
+        id: '08', label: '08 Ошибка (Мик)', group: 'state',
+        title: '08 — Состояние: Проверка микрофона (Ошибка)',
+        pin: 'Пин #10 (спецификация Figma)',
+        spec: 'Срабатывает при отсутствии прав доступа или отключённом устройстве. Выводит причину сбоя и кнопку повторной проверки.',
+        trigger: 'Блокировка navigator.mediaDevices или сбой микрофона'
+      },
+      {
+        id: '09', label: '09 Загрузка', group: 'state',
+        title: '09 — Состояние: Предпросмотр (Загрузка)',
+        pin: 'Пин #11 (спецификация Figma)',
+        spec: 'Состояние инициализации соединения при задержке ответа сервера. Показывает прогресс подключения до входа в комнату.',
+        trigger: 'Задержка инициализации медиа/WebRTC при нажатии «Присоединиться»'
+      },
+      {
+        id: '10', label: '10 Пустое', group: 'state',
+        title: '10 — Состояние: Повестка дня (Пустое)',
+        pin: 'Пин #12 (спецификация Figma)',
+        spec: 'Заглушка в новом топике, если вопросы ещё не добавлены. Предлагает сразу создать первый пункт повестки.',
+        trigger: 'Открытие авто-топика без добавленных пунктов повестки'
+      }
+    ];
+
+    function showToast(text) {
+      const t = document.getElementById('toast');
+      t.textContent = text;
+      t.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+    }
+
+    function goScreen(id) {
+      state.screen = id;
+      if (id === '07') {
+        state.rsvpConfirmed = true;
+        state.participantsCount = 6;
+      }
+      render();
+    }
+
+    function confirmRsvp() {
+      state.rsvpConfirmed = true;
+      state.participantsCount = 6;
+      showToast('Участие подтверждено: +1 к счётчику участников');
+      goScreen('07');
+    }
+
+    function startJoinFlow() {
+      state.screen = '09';
+      render();
+      clearTimeout(window._joinTimer);
+      window._joinTimer = setTimeout(() => {
+        if (state.screen === '09') {
+          goScreen(state.micBroken ? '08' : '03');
+        }
+      }, 1100);
+    }
+
+    function retryMicCheck() {
+      state.micBroken = false;
+      document.getElementById('micFaultToggle').textContent = 'Микрофон: ОК';
+      document.getElementById('micFaultToggle').classList.remove('on');
+      startJoinFlow();
+    }
+
+    function toggleMicFault() {
+      state.micBroken = !state.micBroken;
+      const btn = document.getElementById('micFaultToggle');
+      btn.textContent = state.micBroken ? 'Микрофон: ОШИБКА' : 'Микрофон: ОК';
+      btn.classList.toggle('on', state.micBroken);
+      if (state.screen === '03' && state.micBroken) goScreen('08');
+      if (state.screen === '08' && !state.micBroken) goScreen('03');
+    }
+
+    function toggleSpec() {
+      state.showSpec = !state.showSpec;
+      const btn = document.getElementById('specToggle');
+      btn.textContent = state.showSpec ? 'Спецификация: ВКЛ' : 'Спецификация: ВЫКЛ';
+      btn.classList.toggle('on', state.showSpec);
+      render();
+    }
+
+    function toggleAgendaItem(id) {
+      const item = state.agenda.find(a => a.id === id);
+      if (item) item.done = !item.done;
+      render();
+    }
+
+    function updateNotes(val) {
+      state.notes = val;
+    }
+
+    function addFirstQuestion() {
+      const inp = document.getElementById('newQuestionInput');
+      const val = inp ? inp.value.trim() : '';
+      if (!val) {
+        showToast('Введите текст первого вопроса повестки');
+        return;
+      }
+      state.agenda = [{ id: 1, text: '1. ' + val, done: false }];
+      showToast('Вопрос добавлен в повестку и закреплён!');
+      goScreen('02');
+    }
+
+    function renderPills() {
+      const container = document.getElementById('screenPills');
+      container.innerHTML = screensMeta.map(s => `
+        <button class="pill-btn ${s.group === 'state' ? 'state-pill' : ''} ${state.screen === s.id ? 'active' : ''}"
+                onclick="goScreen('${s.id}')">${s.label}</button>
+      `).join('');
+    }
+
+    function renderSpec() {
+      const ws = document.getElementById('workspace');
+      const panel = document.getElementById('specPanel');
+      ws.classList.toggle('no-spec', !state.showSpec);
+      panel.style.display = state.showSpec ? 'flex' : 'none';
+      if (!state.showSpec) return;
+
+      const meta = screensMeta.find(s => s.id === state.screen);
+      panel.innerHTML = `
+        <span class="spec-tag">${meta.pin}</span>
+        <h4>${meta.title}</h4>
+        <p class="spec-text">${meta.spec}</p>
+        <div class="spec-meta">
+          <div><strong>Триггер:</strong> ${meta.trigger}</div>
+          <div><strong>Персона:</strong> Елена Соколова (42 г.)</div>
+          <div><strong>Совет для защиты:</strong> Нажимайте кнопки внутри окна Telegram — переходы работают как в живом приложении.</div>
+        </div>
+      `;
+    }
+
+    function renderChatShell({ isTopic, isEmpty, isSummary, isRsvpSuccess }) {
+      const countText = isRsvpSuccess || state.rsvpConfirmed ? 'Сегодня, 15:00 • 6 участников идут' : 'Сегодня, 15:00';
+      const rightBannerBtn = (isRsvpSuccess || state.rsvpConfirmed)
+        ? `<button class="btn btn-rsvp-done" onclick="startJoinFlow()">✓ Вы участвуете • Войти</button>`
+        : (isTopic
+            ? `<button class="btn btn-green" onclick="confirmRsvp()">«Я буду!»</button>
+               <button class="btn btn-ghost" onclick="startJoinFlow()">Присоединиться</button>`
+            : `<button class="btn btn-ghost" onclick="confirmRsvp()">Я буду</button>
+               <button class="btn btn-green" onclick="startJoinFlow()">Присоединиться</button>`);
+
+      const agendaInline = state.agenda.map(a => a.text).join(' ');
+      const pinnedHtml = isTopic ? `
+        <div class="pinned-bar">
+          <div class="pinned-line"></div>
+          <div style="min-width:0">
+            <div class="pinned-label">Pinned message</div>
+            <div class="pinned-text">${isEmpty ? 'Повестка дня: Повестка пуста. Добавьте вопросы, которые нужно обсудить на встрече.' : 'Повестка дня: ' + agendaInline}</div>
+          </div>
+        </div>` : '';
+
+      let messagesHtml = '';
+      if (!isTopic) {
+        messagesHtml = `
+          <div class="date-chip">Сегодня</div>
+          <div class="msg-bubble">
+            <div class="msg-sender">Тимлид Алексей</div>
+            Коллеги, в 15:00 проводим ревизию по кварталу. Все вопросы вынес в <a href="#" style="color:#60a5fa" onclick="goScreen('02');return false;">топик встречи</a>.
+            <div class="msg-time">11:21 ✓✓</div>
+          </div>
+          <div class="msg-bubble">
+            <div class="msg-sender">Елена Соколова</div>
+            Хорошо, посмотрю повестку и проверю микрофон перед входом.
+            <div class="msg-time">11:24 ✓✓</div>
+          </div>
+        `;
+      } else if (isEmpty) {
+        messagesHtml = `
+          <div class="date-chip">November 25</div>
+          <div class="msg-bubble" style="padding:7px 12px">Созвон в 15:00, сегодня. <span style="opacity:.6;font-size:11px;margin-left:8px">edited 11:40 ✓✓</span></div>
+          <div class="empty-bubble">
+            <div><strong>Повестка дня:</strong></div>
+            <div style="font-size:13px;color:#e5e7eb">Повестка пуста. Добавьте вопросы, которые нужно обсудить на встрече, чтобы ничего не упустить.</div>
+            <div class="inline-add">
+              <input id="newQuestionInput" type="text" placeholder="Например: Сверка актов Q4..." />
+              <button class="btn btn-blue" onclick="addFirstQuestion()">+ Добавить первый вопрос</button>
+            </div>
+          </div>
+        `;
+      } else if (isSummary) {
+        messagesHtml = `
+          <div class="date-chip">Итоги созвона</div>
+          <div class="summary-card">
+            <div class="summary-head">Итоги встречи • 28 мин</div>
+            <div class="summary-row"><strong>Решение:</strong> ${state.notes || 'Перенести сверку актов с ООО «Вектор» на четверг до 14:00.'}</div>
+            <div class="summary-row"><strong>Задачи:</strong> <span class="mention">@elena_sokolova</span> — запросить дубликаты актов до пятницы.</div>
+            <div>
+              <button class="btn btn-blue" onclick="showToast('Карточка итогов переслана в общий чат!'); goScreen('01');">Переслать в общий чат</button>
+            </div>
+          </div>
+        `;
+      } else {
+        messagesHtml = `
+          <div class="date-chip">November 25</div>
+          <div class="msg-bubble" style="padding:7px 12px">Созвон в 15:00, сегодня. <span style="opacity:.6;font-size:11px;margin-left:8px">edited 11:40 ✓✓</span></div>
+          <div class="msg-bubble">
+            <div><strong>Повестка дня:</strong></div>
+            <div style="margin-top:6px;display:flex;flex-direction:column;gap:3px">
+              ${state.agenda.map(a => `<div>${a.text}</div>`).join('')}
+            </div>
+            <div class="msg-time">11:42 ✓✓</div>
+          </div>
+        `;
+      }
+
+      const sidebarHtml = isTopic ? `
+        <aside class="tg-topics-sidebar">
+          <div class="tg-sidebar-header">
+            <span style="cursor:pointer;color:#9ca3af" onclick="goScreen('01')">←</span>
+            <div>
+              <div class="group-name">Рабочий чат</div>
+              <div class="group-sub">6 members</div>
+            </div>
+          </div>
+          <div class="topic-item" onclick="goScreen('01')">
+            <div class="topic-icon" style="background:#374151;color:#d1d5db">#</div>
+            <div class="topic-meta">
+              <div class="topic-title">General</div>
+              <div class="topic-preview">Общая переписка команды</div>
+            </div>
+          </div>
+          <div class="topic-item active" onclick="goScreen('02')">
+            <div class="topic-icon" style="background:#ec4899;color:#fff">Т</div>
+            <div class="topic-meta">
+              <div class="topic-title">Топик встречи: Повестка дня</div>
+              <div class="topic-preview">${isEmpty ? 'Повестка пуста...' : 'You: Повестка дня...'}</div>
+            </div>
+          </div>
+          <div style="padding:12px;margin-top:auto">
+            <button class="btn btn-ghost" style="width:100%;font-size:11.5px" onclick="goScreen('${isEmpty ? '02' : '10'}')">
+              ${isEmpty ? 'Показать заполненную повестку (02)' : 'Показать пустую повестку (10)'}
+            </button>
+          </div>
+        </aside>` : '';
+
+      return `
+        <div class="tg-chat-layout">
+          ${sidebarHtml}
+          <div class="tg-main-chat">
+            <div class="chat-header">
+              <div>
+                <div class="chat-header-title">${isTopic ? 'Топик встречи: Повестка дня' : 'Рабочий чат'}</div>
+                <div class="chat-header-sub">${isTopic ? '2 messages' : '6 members'}</div>
+              </div>
+              <div class="chat-header-icons">
+                <span title="Перейти к топику" style="cursor:pointer" onclick="goScreen('02')">💬 Топик</span>
+                <span>🔍</span>
+                <span>⋮</span>
+              </div>
+            </div>
+            ${pinnedHtml}
+            <div class="meeting-banner">
+              <div>
+                <div class="banner-info-title">Встреча: Ревизия</div>
+                <div class="banner-info-sub">${countText}</div>
+              </div>
+              <div class="banner-actions">${rightBannerBtn}</div>
+            </div>
+            <div class="messages-area">${messagesHtml}</div>
+            <div class="chat-input-bar">
+              <span style="color:#9ca3af">📎</span>
+              <input class="chat-input" type="text" placeholder="Write a message..." />
+              <span style="color:#9ca3af">😊 🎤</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPrejoin(mode) {
+      if (mode === 'loading') {
+        return `
+          <div class="call-backdrop">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+              <div class="spinner"></div>
+              <div style="font-size:20px;font-weight:700">Загрузка ...</div>
+              <div style="font-size:16px;font-weight:600;margin-top:6px">Подключаем к встрече...</div>
+              <div style="font-size:13.5px;color:#9ca3af">Проверяем микрофон и соединение</div>
+            </div>
+          </div>
+        `;
+      }
+      if (mode === 'error') {
+        return `
+          <div class="call-backdrop">
+            <div class="prejoin-card">
+              <div style="font-size:15px;font-weight:600">Предпросмотр</div>
+              <div class="avatar-circle">Е. С.</div>
+              <div style="font-size:14.5px;font-weight:600">Елена Соколова</div>
+              <div class="status-pill-err">! Нет доступа к микрофону</div>
+              <button class="btn btn-blue" style="width:100%" onclick="retryMicCheck()">Повторить проверку</button>
+              <button class="btn btn-ghost" style="width:100%" onclick="goScreen('04')">Войти в режиме слушателя</button>
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="call-backdrop">
+          <div class="prejoin-card">
+            <div style="font-size:15px;font-weight:600">Предпросмотр</div>
+            <div class="avatar-circle">Е. С.</div>
+            <div style="font-size:14.5px;font-weight:600">Елена Соколова</div>
+            <div class="mic-meter"><div class="mic-meter-fill"></div></div>
+            <div class="status-pill-ok">Микрофон работает отлично</div>
+            <button class="btn btn-green" style="width:100%;border-radius:10px" onclick="goScreen('04')">Войти во встречу</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCall(tab) {
+      const panelBody = tab === 'agenda'
+        ? `<div class="agenda-list">
+            ${state.agenda.map(a => `
+              <div class="agenda-item ${a.done ? 'done' : ''}" onclick="toggleAgendaItem(${a.id})">
+                <span>${a.done ? '☑' : '☐'}</span>
+                <span>${a.text}</span>
+              </div>
+            `).join('')}
+           </div>`
+        : `<div style="font-size:12.5px;font-weight:600;color:#e5e7eb">Зафиксированные решения:</div>
+           <textarea class="notes-area" oninput="updateNotes(this.value)">${state.notes}</textarea>
+           <div style="font-size:11px;color:#9ca3af">Автосохранение включено • попадёт в итоги</div>`;
+
+      return `
+        <div class="call-layout">
+          <aside class="call-side-panel">
+            <div class="panel-tabs">
+              <button class="panel-tab ${tab === 'agenda' ? 'active' : ''}" onclick="goScreen('04')">Повестка дня</button>
+              <button class="panel-tab ${tab === 'notes' ? 'active' : ''}" onclick="goScreen('05')">Блокнот</button>
+            </div>
+            ${panelBody}
+          </aside>
+          <div class="call-stage">
+            <div class="call-top-title">
+              <h3>Рабочий чат</h3>
+              <span>1 participant • Ревизия</span>
+            </div>
+            <div class="participant-card">
+              <div class="participant-row">
+                <div class="participant-left">
+                  <div class="mini-avatar">ЕС</div>
+                  <div>
+                    <div style="font-size:13.5px;font-weight:600">Елена Соколова</div>
+                    <div style="font-size:11.5px;color:#60a5fa">${state.micMuted ? 'listening' : 'speaking...'}</div>
+                  </div>
+                </div>
+                <span style="color:${state.micMuted ? '#9ca3af' : '#10b981'}">${state.micMuted ? '🔇' : '🎙️'}</span>
+              </div>
+              <div style="border-top:1px solid #343b44;padding-top:10px;font-size:12.5px;color:#9ca3af;cursor:pointer" onclick="showToast('Приглашение скопировано в буфер обмена')">
+                👤+ Invite Members
+              </div>
+            </div>
+            <div class="call-controls">
+              <div class="ctrl-wrap"><button class="ctrl-btn" onclick="showToast('Демонстрация экрана (демо)')">🖥</button><span>Screen</span></div>
+              <div class="ctrl-wrap"><button class="ctrl-btn" onclick="showToast('Камера переключена')">📹</button><span>Video</span></div>
+              <div class="ctrl-wrap"><button class="ctrl-btn blue" onclick="state.micMuted=!state.micMuted;render();">${state.micMuted ? '🔇' : '🎙'}</button><span>${state.micMuted ? 'Unmute' : 'Mute'}</span></div>
+              <div class="ctrl-wrap"><button class="ctrl-btn" onclick="goScreen('02')">💬</button><span>Message</span></div>
+              <div class="ctrl-wrap"><button class="ctrl-btn red" onclick="showToast('Встреча завершена. Итоги сформированы!'); goScreen('06');">📞</button><span>Leave</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      renderPills();
+      renderSpec();
+      const win = document.getElementById('tgWindow');
+      switch (state.screen) {
+        case '01': win.innerHTML = renderChatShell({ isTopic: false }); break;
+        case '02': win.innerHTML = renderChatShell({ isTopic: true }); break;
+        case '03': win.innerHTML = renderPrejoin('ok'); break;
+        case '04': win.innerHTML = renderCall('agenda'); break;
+        case '05': win.innerHTML = renderCall('notes'); break;
+        case '06': win.innerHTML = renderChatShell({ isTopic: true, isSummary: true }); break;
+        case '07': win.innerHTML = renderChatShell({ isTopic: false, isRsvpSuccess: true }); break;
+        case '08': win.innerHTML = renderPrejoin('error'); break;
+        case '09': win.innerHTML = renderPrejoin('loading'); break;
+        case '10': win.innerHTML = renderChatShell({ isTopic: true, isEmpty: true }); break;
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
